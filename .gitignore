@@ -6,4 +6,5 @@ vendor/
 Thumbs.db
 .DS_Store
 *.sql
-uploads/
+uploads/*
+!uploads/.htaccess

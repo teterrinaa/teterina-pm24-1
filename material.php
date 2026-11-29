@@ -1,4 +1,7 @@
 <?php
+session_start();
+$_SESSION['csrfToken'] ??= bin2hex(random_bytes(32));
+
 require __DIR__ . "/db.php";
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
@@ -7,7 +10,7 @@ if(!$id || $id <= 0) {
     die("Получен неверный id");
 }
 
-$sql = "select p.id, p.title, p.content, p.created_at, u.name as author
+$sql = "select p.id, p.user_id, p.title, p.content, p.created_at, u.name as author
         from posts p
         join users u on u.id = p.user_id
         where p.id = :id";
@@ -22,11 +25,11 @@ if (!$material) {
     die("Материал не найден");
 }
 
-$sqlFiles = "select original_name, file_path, size_mb from post_files where post_id = :id";
+$sqlFiles = "select id, original_name, size_mb from post_files where post_id = :id";
 $filesResult = $pdo->prepare($sqlFiles);
 $filesResult->bindParam(':id', $id, PDO::PARAM_INT);
 $filesResult->execute();
-$files = $filesResult->fetchAll(PDO::FETCH_ASSOC);
+$files = $filesResult->fetchAll(PDO::FETCH_ASSOC); //метод получения след строки результата и возвращает ассоциативный массив 
 
 $months = [
     1 => "января", 2 => "февраля", 3 => "марта", 4 => "апреля",
@@ -41,7 +44,7 @@ $date = strtotime($material['created_at']);
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= $material['title'] ?> — Студенческий файлообменник</title>
+  <title><?= htmlspecialchars($material['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> — Студенческий файлообменник</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap&subset=cyrillic" rel="stylesheet">
@@ -61,22 +64,13 @@ $date = strtotime($material['created_at']);
 
   <div class="container">
 
-    <header class="header">
-      <a href="/" class="logo" aria-label="Студенческий файлообменник">
-        <span class="logo__icon" aria-hidden="true"><i></i><i></i></span>
-        <span class="logo__text">Студенческий<br>файлообменник</span>
-      </a>
-      <nav class="header__nav" aria-label="Аккаунт">
-        <button type="button" class="header__link" data-open-modal="register">Регистрация</button>
-        <button type="button" class="header__link" data-open-modal="login">Вход</button>
-      </nav>
-    </header>
+    <?php require __DIR__ . '/header.php'; ?>
 
     <main>
       <div class="page-head">
-        <h1 class="page-head__title"><?= $material['title'] ?></h1>
-        <a href="/" class="btn btn--outline btn--add" aria-label="Назад к списку">
-          <svg width="20" height="20" aria-hidden="true"><use href="#i-back"/></svg>
+        <h1 class="page-head__title"><?= htmlspecialchars($material['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h1>
+        <a href="index.php" class="btn btn--outline btn--add" aria-label="Назад к списку">
+          <img src="assets/back.svg" width="20" height="20" alt="">
           <span class="btn__text">Назад к списку</span>
         </a>
       </div>
@@ -84,23 +78,30 @@ $date = strtotime($material['created_at']);
       <div class="post-info">
         <span>Добавлено <?= date('j', $date) . ' ' . $months[(int) date('n', $date)] ?></span>
         <span class="post-info__dot" aria-hidden="true"></span>
-        <span><?= $material['author'] ?></span>
+        <span><?= htmlspecialchars($material['author'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
       </div>
 
-      <p class="post-text"><?= $material['content'] ?></p>
+      <p class="post-text"><?= htmlspecialchars($material['content'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
 
       <?php if ($files): ?>
         <ul class="files">
           <?php foreach ($files as $file): ?>
             <li>
-              <a href="/<?= $file['file_path'] ?>" class="file" download>
-                <svg width="20" height="20" aria-hidden="true"><use href="#i-download"/></svg>
-                <span><?= $file['original_name'] ?></span>
-                <span class="file__size"><?= $file['size_mb'] ?> Mb</span>
+              <a href="download.php?id=<?= $file['id'] ?>" class="file" download>
+                <img src="assets/download.svg" width="20" height="20" alt="">
+                <span class="file__name"><?= htmlspecialchars($file['original_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                <span class="file__size"><?= (float) $file['size_mb'] > 0 ? number_format((float) $file['size_mb'], 1, '.', '') : '&lt;0.1' ?> Mb</span>
               </a>
             </li>
           <?php endforeach; ?>
         </ul>
+      <?php endif; ?>
+      <?php if (!empty($_SESSION['userId']) && (int) $_SESSION['userId'] === (int) $material['user_id']): ?>
+        <form action="delete-post.php" method="post" class="post-delete">
+          <input type="hidden" name="id" value="<?= $material['id'] ?>">
+          <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($_SESSION['csrfToken'], ENT_QUOTES, 'UTF-8') ?>">
+          <button type="submit" class="btn btn--outline btn--danger">Удалить пост</button>
+        </form>
       <?php endif; ?>
     </main>
 
@@ -189,6 +190,7 @@ $date = strtotime($material['created_at']);
     </div>
   </div>
 
+  <?php require __DIR__ . '/notification.php'; ?>
   <script src="main.js"></script>
 </body>
 </html>

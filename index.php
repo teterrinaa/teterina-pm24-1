@@ -1,4 +1,6 @@
 <?php
+session_start();
+
 require __DIR__ . "/db.php";
 
 $sql = "select id, title, created_at from posts order by created_at desc limit 15";
@@ -37,21 +39,12 @@ $months = [
 
   <div class="container">
 
-    <header class="header">
-      <a href="/" class="logo" aria-label="Студенческий файлообменник">
-        <span class="logo__icon" aria-hidden="true"><i></i><i></i></span>
-        <span class="logo__text">Студенческий<br>файлообменник</span>
-      </a>
-      <nav class="header__nav" aria-label="Аккаунт">
-        <button type="button" class="header__link" data-open-modal="register">Регистрация</button>
-        <button type="button" class="header__link" data-open-modal="login">Вход</button>
-      </nav>
-    </header>
+    <?php require __DIR__ . '/header.php'; ?>
 
     <main>
       <div class="page-head">
         <h1 class="page-head__title">Учебные материалы</h1>
-        <a href="add-post.html" class="btn btn--primary btn--add" aria-label="Добавить пост">
+        <a href="add-post.php" class="btn btn--primary btn--add" aria-label="Добавить пост">
           <svg width="20" height="20" aria-hidden="true"><use href="#i-plus"/></svg>
           <span class="btn__text">Добавить пост</span>
         </a>
@@ -66,8 +59,8 @@ $months = [
               <svg class="card__clock" width="12" height="12" aria-hidden="true"><use href="#i-clock"/></svg>
               <span class="card__prefix">Добавлено </span><?= date('j', $date) . ' ' . $months[(int) date('n', $date)] ?>
             </p>
-            <h2 class="card__title"><a href="/material.php?id=<?= $post['id'] ?>" class="card__link"><?= $post['title'] ?></a></h2>
-            <a href="/material.php?id=<?= $post['id'] ?>" class="btn btn--outline btn--sm card__btn" tabindex="-1" aria-hidden="true">Подробнее</a>
+            <h2 class="card__title"><a href="material.php?id=<?= $post['id'] ?>" class="card__link"><?= htmlspecialchars($post['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a></h2>
+            <a href="material.php?id=<?= $post['id'] ?>" class="btn btn--outline btn--sm card__btn" tabindex="-1" aria-hidden="true">Подробнее</a>
           </article>
         </li>
       <?php endforeach; ?>
@@ -164,6 +157,7 @@ $months = [
     </div>
   </div>
 
+  <?php require __DIR__ . '/notification.php'; ?>
   <script src="main.js"></script>
 </body>
 </html>
