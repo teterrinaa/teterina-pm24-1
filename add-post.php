@@ -217,10 +217,7 @@ if ($isPost) {
         <p class="post-error post-editor__message" id="post-message" role="alert"></p>
       </form>
     </main>
-    <footer class="footer">
-      <a href="mailto:info@gmail.com" class="footer__mail">info@gmail.com</a>
-      <a href="#" class="footer__dev">Информация о разработчике</a>
-    </footer>
+    <?php require __DIR__ . '/footer.php'; ?>
   </div>
   <script src="main.js"></script>
 </body>

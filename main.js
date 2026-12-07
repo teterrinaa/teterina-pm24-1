@@ -118,6 +118,10 @@ agree.addEventListener('change', () => { regSubmit.disabled = !agree.checked; })
 
 // Один пример отправки из лабораторной используем для обеих форм.
 function sendAuthForm(form, url) {
+  if (form.dataset.sending === 'true') return;
+  form.dataset.sending = 'true';
+  const submitButton = form.querySelector('[type="submit"]');
+  submitButton.disabled = true;
   let formData = new FormData(form);
 
   return fetch(url, {
@@ -153,6 +157,10 @@ function sendAuthForm(form, url) {
     .catch((error) => {
       console.log(error);
       alert('Не удалось отправить форму. Попробуйте позже.');
+    })
+    .finally(() => {
+      delete form.dataset.sending;
+      submitButton.disabled = form === forms.register && !agree.checked;
     });
 }
 
@@ -169,9 +177,66 @@ forms.login.addEventListener('submit', (e) => {
   sendAuthForm(forms.login, 'login.php');
 });
 
-if (new URLSearchParams(window.location.search).get('login') === '1') {
+if (new URLSearchParams(window.location.search).get('login') === '1' && document.querySelector('[data-open-modal="login"]')) {
   openModal('login');
 }
+}
+
+const showMore = document.getElementById('show-more');
+if (showMore) {
+  const cards = document.getElementById('post-cards');
+  const status = document.getElementById('more-message');
+  const mobile = window.matchMedia('(max-width: 480px)');
+  let serverHasMore = !showMore.hidden;
+  let visibleLimit = mobile.matches ? 6 : cards.children.length;
+  function updateCards() {
+    Array.from(cards.children).forEach((item, index) => { item.hidden = index >= visibleLimit; });
+    showMore.hidden = !serverHasMore && visibleLimit >= cards.children.length;
+  }
+  mobile.addEventListener('change', () => {
+    visibleLimit = mobile.matches ? 6 : cards.children.length;
+    updateCards();
+  });
+  updateCards();
+  showMore.addEventListener('click', () => {
+    if (showMore.disabled) return;
+    status.classList.remove('is-error');
+    if (visibleLimit < cards.children.length) {
+      visibleLimit = Math.min(cards.children.length, visibleLimit + 6);
+      updateCards();
+      status.textContent = showMore.hidden ? 'Все материалы загружены.' : 'Добавлены следующие материалы.';
+      return;
+    }
+    showMore.disabled = true;
+    showMore.setAttribute('aria-busy', 'true');
+    showMore.querySelector('span').textContent = 'Загрузка…';
+    status.textContent = '';
+    const params = new URLSearchParams({more: '1', before: showMore.dataset.before, date: showMore.dataset.date});
+    fetch(`index.php?${params}`, {headers: {Accept: 'application/json'}})
+      .then(async response => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Не удалось загрузить материалы');
+        return result;
+      })
+      .then((result) => {
+        cards.insertAdjacentHTML('beforeend', result.html);
+        showMore.dataset.before = result.before || '';
+        showMore.dataset.date = result.date || '';
+        serverHasMore = result.hasMore;
+        visibleLimit = mobile.matches ? visibleLimit + 6 : cards.children.length;
+        updateCards();
+        status.textContent = showMore.hidden ? 'Все материалы загружены.' : 'Добавлены следующие материалы.';
+      })
+      .catch(() => {
+        status.classList.add('is-error');
+        status.textContent = 'Не удалось загрузить материалы. Нажмите «Показать еще» повторно.';
+      })
+      .finally(() => {
+        showMore.disabled = false;
+        showMore.removeAttribute('aria-busy');
+        showMore.querySelector('span').textContent = 'Показать еще';
+      });
+  });
 }
 
 const notice = document.getElementById('post-notice');
@@ -187,6 +252,24 @@ if (notice) {
     }
   });
 }
+
+document.querySelectorAll('[data-dialog-target]').forEach((link) => {
+  link.addEventListener('click', (event) => {
+    const dialog = document.getElementById(link.dataset.dialogTarget);
+    if (!dialog) return;
+    event.preventDefault();
+    dialog.showModal();
+  });
+});
+document.querySelectorAll('.info-dialog').forEach((dialog) => {
+  dialog.querySelector('[data-dialog-close]').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) {
+      const bounds = dialog.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+    }
+  });
+});
 
 document.querySelectorAll('.post-delete').forEach((form) => {
   form.addEventListener('submit', (event) => {
