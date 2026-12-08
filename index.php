@@ -5,7 +5,7 @@ $isMore = isset($_GET['more']);
 if ($isMore) {
     header('Content-Type: application/json; charset=utf-8');
 }
-require __DIR__ . "/db.php";
+require __DIR__ . '/auth.php';
 
 $params = [];
 $where = '';

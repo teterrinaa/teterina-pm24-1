@@ -91,18 +91,26 @@ try {
     }
 
     $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+    // Регистрация всегда создаёт обычного пользователя, независимо от полей запроса.
+    $roleId = (int) $pdo->query("SELECT id FROM roles WHERE code = 'user'")->fetchColumn();
+    if (!$roleId) {
+        throw new RuntimeException('Не настроена роль пользователя');
+    }
     $result = $pdo->prepare(
-        'INSERT INTO users (name, email, phone, password_hash) VALUES (:name, :email, :phone, :password_hash)'
+        'INSERT INTO users (name, email, phone, password_hash, role_id) VALUES (:name, :email, :phone, :password_hash, :role_id)'
     );
     $result->execute([
         'name' => $name,
         'email' => $email,
         'phone' => '+7' . substr($phoneDigits, 1),
         'password_hash' => $passwordHash,
+        'role_id' => $roleId,
     ]);
 
     $_SESSION['userId'] = (int) $pdo->lastInsertId();
     $_SESSION['userName'] = $name;
+    $_SESSION['role'] = 'user';
+    $_SESSION['roleId'] = $roleId;
 
     echo json_encode(['success' => true]);
 } catch (PDOException $exception) {

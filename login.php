@@ -34,7 +34,10 @@ require_once __DIR__ . '/db.php';
 
 try {
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $result = $pdo->prepare('SELECT id, name, password_hash FROM users WHERE email = :email LIMIT 1');
+    $result = $pdo->prepare(
+        'SELECT u.id, u.name, u.password_hash, u.role_id, r.code AS role_code
+         FROM users u JOIN roles r ON r.id = u.role_id WHERE u.email = :email LIMIT 1'
+    );
     $result->execute(['email' => $email]);
     $user = $result->fetch(PDO::FETCH_ASSOC);
 
@@ -51,6 +54,8 @@ try {
 
     $_SESSION['userId'] = (int) $user['id'];
     $_SESSION['userName'] = $user['name'];
+    $_SESSION['role'] = $user['role_code'];
+    $_SESSION['roleId'] = (int) $user['role_id'];
 
     echo json_encode(['success' => true]);
 } catch (Throwable $exception) {

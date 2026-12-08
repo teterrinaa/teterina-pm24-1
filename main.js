@@ -277,6 +277,12 @@ document.querySelectorAll('.post-delete').forEach((form) => {
   });
 });
 
+document.querySelectorAll('.admin-delete').forEach((form) => {
+  form.addEventListener('submit', (event) => {
+    if (!confirm('Удалить эту запись? Связанные вложения материала также могут быть удалены.')) event.preventDefault();
+  });
+});
+
 const postForm = document.getElementById('post-form');
 if (postForm) {
   const title = document.getElementById('post-title');

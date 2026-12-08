@@ -7,6 +7,7 @@ $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
 if ($isPost) {
     header('Content-Type: application/json; charset=utf-8');
 }
+require __DIR__ . '/auth.php';
 
 if (empty($_SESSION['userId'])) {
     if ($isPost) {
@@ -118,7 +119,6 @@ if ($isPost) {
         exit;
     }
 
-    require __DIR__ . '/db.php';
     $savedPaths = [];
 
     try {

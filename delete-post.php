@@ -1,6 +1,6 @@
 <?php
 
-session_start();
+require __DIR__ . '/auth.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -22,8 +22,6 @@ if (!$id || $id <= 0) {
     exit('Неверный номер поста.');
 }
 
-require __DIR__ . '/db.php';
-
 try {
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->beginTransaction();
@@ -43,15 +41,7 @@ try {
     $pdo->commit();
 
     // Удаляем только вложения из папки uploads; строки post_files удаляются каскадно.
-    $uploadDirectory = realpath(__DIR__ . '/uploads');
-    foreach ($paths as $path) {
-        $absolutePath = realpath(__DIR__ . '/' . $path);
-        if ($absolutePath && dirname($absolutePath) === $uploadDirectory && is_file($absolutePath)) {
-            if (!unlink($absolutePath)) {
-                error_log('Не удалось удалить вложение: ' . $absolutePath);
-            }
-        }
-    }
+    removeUnusedUploads($pdo, $paths);
     $_SESSION['notice'] = 'Ваш пост удалён';
     header('Location: index.php');
     exit;

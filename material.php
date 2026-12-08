@@ -2,7 +2,7 @@
 session_start();
 $_SESSION['csrfToken'] ??= bin2hex(random_bytes(32));
 
-require __DIR__ . "/db.php";
+require __DIR__ . '/auth.php';
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
